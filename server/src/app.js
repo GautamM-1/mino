@@ -9,6 +9,7 @@ import { validate } from "./middlewares/validate.middleware.js";
 import { shortCodeParamSchema } from "./validators/link.validator.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import ApiError from "./utils/ApiError.js";
+import connectDB from "./db/db.js";
 
 const app = express();
 
@@ -24,6 +25,16 @@ app.use(express.urlencoded({ extended: true, limit: "20kb" }));
 app.use(cookieParser());
 
 app.use("/api/v1/health", healthRouter);
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/links", linkRouter);
 
