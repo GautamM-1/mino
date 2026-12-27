@@ -4,11 +4,52 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
 
-const isProd = process.env.NODE_ENV === "production";
-const cookieOptions = {
+const isProd =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
+const baseCookieOptions = {
   httpOnly: true,
   secure: isProd,
   sameSite: isProd ? "none" : "lax",
+  path: "/",
+};
+
+function parseExpiryToMs(value, fallbackMs) {
+  if (!value) return fallbackMs;
+  const trimmed = String(value).trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Number(trimmed) * 1000;
+  }
+  const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d|w)$/i);
+  if (!match) return fallbackMs;
+
+  const amount = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const multipliers = {
+    ms: 1,
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+    w: 7 * 24 * 60 * 60 * 1000,
+  };
+  return Math.round(amount * multipliers[unit]);
+}
+
+const accessTokenCookieOptions = {
+  ...baseCookieOptions,
+  maxAge: parseExpiryToMs(
+    process.env.ACCESS_TOKEN_EXPIRY,
+    24 * 60 * 60 * 1000
+  ),
+};
+
+const refreshTokenCookieOptions = {
+  ...baseCookieOptions,
+  maxAge: parseExpiryToMs(
+    process.env.REFRESH_TOKEN_EXPIRY,
+    10 * 24 * 60 * 60 * 1000
+  ),
 };
 
 const generateAccessTokenAndRefreshToken = async (userId) => {
@@ -92,8 +133,8 @@ const loginUser = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, accessTokenCookieOptions)
+    .cookie("refreshToken", refreshToken, refreshTokenCookieOptions)
     .json(
       new ApiResponse(
         200,
@@ -122,8 +163,8 @@ const logoutUser = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .clearCookie("accessToken", cookieOptions)
-    .clearCookie("refreshToken", cookieOptions)
+    .clearCookie("accessToken", baseCookieOptions)
+    .clearCookie("refreshToken", baseCookieOptions)
     .json(new ApiResponse(200, {}, "User logged out successfully"));
 });
 
@@ -155,8 +196,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", newRefreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, accessTokenCookieOptions)
+    .cookie("refreshToken", newRefreshToken, refreshTokenCookieOptions)
     .json(
       new ApiResponse(
         200,
