@@ -19,7 +19,7 @@ export function ShortResultCard({ link, onShowQr }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
-                  <Badge variant="active">201 Created</Badge>
+                  <Badge variant="active">Ready</Badge>
                   <span className="text-xs font-mono text-[var(--text-muted)] truncate">
                     {truncateUrl(link.originalUrl, 48)}
                   </span>
